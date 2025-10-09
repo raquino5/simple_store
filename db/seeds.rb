@@ -7,34 +7,22 @@ require "csv"
 Product.destroy_all
 Category.destroy_all
 
-csv_file_path = Rails.root.join('db', 'products.csv')
+csv_file = Rails.root.join('db/products.csv')
+csv_data = File.read(csv_file)
 
-if File.exist?(csv_file_path)
-  # Load products from CSV
-  CSV.foreach(csv_file_path, headers: true) do |row|
-    category_name = row['category'] || "Miscellaneous"
-    category = Category.find_or_create_by(name: category_name)
+products = CSV.parse(csv_data, headers: true)
 
-    Product.create!(
-      title: row['title'] || Faker::Commerce.product_name,
-      description: row['description'] || Faker::Lorem.paragraph,
-      price: row['price'] || Faker::Commerce.price(range: 5..500.0),
-      stock_quantity: row['stock_quantity'] || Faker::Number.between(from: 1, to: 100),
-      category: category
-    )
-  end
-else
-  # Fallback: generate 676 random products with Faker
-  categories = %w[Electronics Furniture Kitchen Clothing Toys Sports Miscellaneous]
-  categories.map! { |name| Category.find_or_create_by(name: name) }
+products.each do |row|
+  # Get or create category
+  category_name = row['category']
+  category = Category.find_or_create_by(name: category_name)
 
-  676.times do
-    Product.create!(
-      title: Faker::Commerce.product_name,
-      description: Faker::Lorem.paragraph,
-      price: Faker::Commerce.price(range: 5..500.0),
-      stock_quantity: Faker::Number.between(from: 1, to: 100),
-      category: categories.sample
-    )
-  end
+  # Create product linked to category
+  Product.create!(
+    title: row['title'],
+    description: row['description'],
+    price: row['price'],
+    stock_quantity: row['stock_quantity'],
+    category: category
+  )
 end
